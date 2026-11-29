@@ -24,13 +24,17 @@ export class AslanOmniPairingWidget extends Component {
     }
 
     onCodeInput(ev) {
-        this.state.code = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+        // aslan-omni-api moved pairing codes from 8 hex chars (32 bits) to 12
+        // hex chars (48 bits) to defeat distributed brute-force; it still
+        // accepts legacy 8-char codes for in-flight old terminals, so admit
+        // both lengths here. Cap at 12 so overpaste is truncated cleanly.
+        this.state.code = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
         ev.target.value = this.state.code;
     }
 
     async onSubmitCode() {
         const code = this.state.code;
-        if (code.length !== 8) return;
+        if (code.length !== 8 && code.length !== 12) return;
 
         // A payment method that has never been saved has no resId yet, which
         // makes orm.read/orm.write throw. Ask the user to save first.
@@ -42,7 +46,7 @@ export class AslanOmniPairingWidget extends Component {
         }
 
         const [paymentMethod] = await this.orm.read('pos.payment.method', [resId], ['aslan_omni_api_url']);
-        const apiUrl = paymentMethod.aslan_omni_api_url || 'https://api.aslanpay.ma';
+        const apiUrl = paymentMethod.aslan_omni_api_url || 'https://api.aslanpay.ma/omni';
 
         if (!apiUrl.startsWith('https://')) {
             this.state.step = 'error';
@@ -91,7 +95,7 @@ export class AslanOmniPairingWidget extends Component {
         const [paymentMethod] = await this.orm.read('pos.payment.method', [resId], [
             'aslan_omni_api_url', 'aslan_omni_api_key', 'aslan_omni_device_id',
         ]);
-        const apiUrl   = paymentMethod.aslan_omni_api_url   || 'https://api.aslanpay.ma';
+        const apiUrl   = paymentMethod.aslan_omni_api_url   || 'https://api.aslanpay.ma/omni';
         const apiKey   = paymentMethod.aslan_omni_api_key;
         const deviceId = paymentMethod.aslan_omni_device_id;
 
