@@ -32,7 +32,7 @@ class TestAslanCashPaymentMethod(TransactionCase):
             'type': 'cash',
             'journal_id': journal.id,
             'payment_provider': 'aslan_cash',
-            'aslan_omni_api_url': 'https://api.aslanpay.ma',
+            'aslan_omni_api_url': 'https://api.aslanpay.ma/omni',
             'aslan_omni_device_id': 'DEV-TEST',
             'aslan_omni_api_key': 'secret_key_test',
             'aslan_cash_tips_enabled': True,
@@ -202,7 +202,7 @@ class TestAslanCredentialInheritance(TransactionCase):
             'type': 'bank',
             'journal_id': self.cash_journal.id,
             'payment_provider': 'aslan_omni',
-            'aslan_omni_api_url': 'https://api.aslanpay.ma',
+            'aslan_omni_api_url': 'https://api.aslanpay.ma/omni',
             'config_ids': [(6, 0, [self.config.id])],
         }
         vals.update(over)
@@ -230,7 +230,7 @@ class TestAslanCredentialInheritance(TransactionCase):
             default_config_ids=[(6, 0, [self.config.id])],
         ).default_get(['aslan_omni_device_id', 'aslan_omni_api_key', 'aslan_omni_api_url'])
         self.assertEqual(values.get('aslan_omni_device_id'), 'DEV-X')
-        self.assertEqual(values.get('aslan_omni_api_url'), 'https://api.aslanpay.ma')
+        self.assertEqual(values.get('aslan_omni_api_url'), 'https://api.aslanpay.ma/omni')
         # CRITICAL: api_key must NEVER come back from default_get.
         self.assertNotIn('aslan_omni_api_key', values)
 

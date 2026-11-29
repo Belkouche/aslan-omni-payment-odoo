@@ -12,6 +12,13 @@ _logger = logging.getLogger(__name__)
 # so every call made from here is short.
 ASLAN_OMNI_TIMEOUT = 15
 
+# api.aslanpay.ma is a multi-tenant gateway; the Omni service lives behind /omni.
+# The bare URL (pre-v1.3.6) hit the gateway's own 404s. We treat both as "the
+# default" so the sibling-override path keeps working on tills still carrying
+# the old value until they are next saved — the saved value can then be either.
+_DEFAULT_API_URL = 'https://api.aslanpay.ma/omni'
+_DEFAULT_API_URLS = frozenset((_DEFAULT_API_URL, 'https://api.aslanpay.ma'))
+
 
 class PosPaymentMethod(models.Model):
     _inherit = 'pos.payment.method'
@@ -49,7 +56,7 @@ class PosPaymentMethod(models.Model):
     )
     aslan_omni_api_url = fields.Char(
         string='Aslan Omni API URL',
-        default='https://api.aslanpay.ma',
+        default=_DEFAULT_API_URL,
         help='Base URL of the Aslan Omni API (cloud relay endpoint).',
     )
 
@@ -172,7 +179,7 @@ class PosPaymentMethod(models.Model):
                 copy['aslan_omni_api_key'] = sibling.aslan_omni_api_key
             if (
                 (not record.aslan_omni_api_url
-                 or record.aslan_omni_api_url == 'https://api.aslanpay.ma')
+                 or record.aslan_omni_api_url in _DEFAULT_API_URLS)
                 and sibling.aslan_omni_api_url
             ):
                 copy['aslan_omni_api_url'] = sibling.aslan_omni_api_url
@@ -207,7 +214,7 @@ class PosPaymentMethod(models.Model):
                     mirror['aslan_omni_api_key'] = propagating['aslan_omni_api_key']
                 if 'aslan_omni_api_url' in propagating and (
                     not s.aslan_omni_api_url
-                    or s.aslan_omni_api_url == 'https://api.aslanpay.ma'
+                    or s.aslan_omni_api_url in _DEFAULT_API_URLS
                 ):
                     mirror['aslan_omni_api_url'] = propagating['aslan_omni_api_url']
                 if mirror:
@@ -411,7 +418,7 @@ class PosPaymentMethod(models.Model):
                 or not method_sudo.aslan_omni_api_key \
                 or not method_sudo.aslan_omni_device_id:
             return {'error': 'not_configured'}
-        url = (method_sudo.aslan_omni_api_url or 'https://api.aslanpay.ma').rstrip('/') + path
+        url = (method_sudo.aslan_omni_api_url or _DEFAULT_API_URL).rstrip('/') + path
         if payload is not None:
             payload = {k: v for k, v in payload.items() if v is not None}
         try:
