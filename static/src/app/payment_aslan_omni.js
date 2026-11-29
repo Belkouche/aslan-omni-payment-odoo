@@ -365,6 +365,10 @@ export class PaymentAslanOmni extends PaymentInterface {
                 acquirerMerchantId: data.acquirerMerchantId,
                 acquirerTerminalId: data.acquirerTerminalId,
                 transactionNumber:  data.transactionNumber,
+                // Acquirer header on the card slip (NAPS or VPS). Prefer the value
+                // from the result payload; fall back to the method's own field so a
+                // reprint after a cold restart still shows the right header.
+                acquirer:    data.acquirer || line.payment_method_id.aslan_omni_acquirer || 'naps',
                 // Header/amount of the card slips printed with the order receipt.
                 companyName: this.pos.company.name,
                 amount:      this.pos.formatCurrency(line.amount),
