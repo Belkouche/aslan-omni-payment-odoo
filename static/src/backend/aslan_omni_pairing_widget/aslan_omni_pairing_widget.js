@@ -32,7 +32,15 @@ export class AslanOmniPairingWidget extends Component {
         const code = this.state.code;
         if (code.length !== 8) return;
 
+        // A payment method that has never been saved has no resId yet, which
+        // makes orm.read/orm.write throw. Ask the user to save first.
         const resId = this.props.record.resId;
+        if (!resId) {
+            this.state.step = 'error';
+            this.state.errorMsg = 'Enregistrez la méthode de paiement avant de lancer l\'appairage.';
+            return;
+        }
+
         const [paymentMethod] = await this.orm.read('pos.payment.method', [resId], ['aslan_omni_api_url']);
         const apiUrl = paymentMethod.aslan_omni_api_url || 'https://api.aslanpay.ma';
 
@@ -55,10 +63,15 @@ export class AslanOmniPairingWidget extends Component {
                 this.state.errorMsg = data.error || `Erreur ${resp.status}`;
                 return;
             }
-            await this.orm.write('pos.payment.method', [resId], {
+            const updates = {
                 aslan_omni_device_id: data.deviceId,
                 aslan_omni_api_key: data.apiKey,
-            });
+            };
+            // Older APIs don't return acquirer; keep the field's current value then.
+            if (data.acquirer === 'naps' || data.acquirer === 'vps') {
+                updates.aslan_omni_acquirer = data.acquirer;
+            }
+            await this.orm.write('pos.payment.method', [resId], updates);
             this.state.deviceId = data.deviceId;
             this.state.step = 'done';
         } catch (_err) {

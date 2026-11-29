@@ -256,10 +256,16 @@ class PosPaymentMethod(models.Model):
             # fall back to a global search: it would surface a card method on a
             # POS the user is not actually configuring right now.
             return self.browse()
-        readable = self.env['pos.config'].browse(config_ids).filtered(
-            lambda c: c.check_access_rights('read', raise_exception=False)
-            and c.check_access_rule('read') is None
-        )
+        # Odoo 20 removed check_access_rights/check_access_rule; use has_access.
+        # Keep the pre-20 path so the module still installs on Odoo 18/19.
+        configs = self.env['pos.config'].browse(config_ids)
+        if hasattr(configs, 'has_access'):
+            readable = configs.filtered(lambda c: c.has_access('read'))
+        else:
+            readable = configs.filtered(
+                lambda c: c.check_access_rights('read', raise_exception=False)
+                and c.check_access_rule('read') is None
+            )
         if not readable:
             return self.browse()
         return self.search([
