@@ -20,8 +20,17 @@
                     acquirer that pre-dates VPS. The selection values are already lowercase
                     ('naps', 'vps'); the slip shows them as 'NAPS', 'VPS'.
                 -->
-                <t t-set="_acq" t-value="(payment['aslan_omni_result'].get('acquirer') or 'naps').upper()" />
-                <div class="text-large text-center text-bold" t-out="_acq" />
+                <!-- Why not `.upper()`: this template is compiled into BOTH the
+                     server-side QWeb (Python) for ir.actions.report AND the POS
+                     JS asset bundle. In the JS bundle, Python's `.upper()` on a
+                     string throws "upper is not a function" when the receipt
+                     renders at print time (seen on prod v1.3.5 after card
+                     payment). The acquirer selection has only two values
+                     ('naps', 'vps'), so render them as two guarded literals —
+                     an expression that works in both compilers. -->
+                <t t-set="_acq_raw" t-value="payment['aslan_omni_result'].get('acquirer') or 'naps'" />
+                <div class="text-large text-center text-bold" t-if="_acq_raw == 'vps'">VPS</div>
+                <div class="text-large text-center text-bold" t-if="_acq_raw != 'vps'">NAPS</div>
                 <div class="text-large text-center text-bold mb-2">PAIEMENT PAR CARTE</div>
                 <table class="w-100 mb-2">
                     <tbody>
